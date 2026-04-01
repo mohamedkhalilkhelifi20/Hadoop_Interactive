@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TP Hadoop & MapReduce — Log Analyzer — EPS 2024/2025</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0e0f0f;
+  --paper: #f5f0e8;
+  --paper2: #ede8df;
+  --paper3: #e4ddd2;
+  --accent: #c8410a;
+  --accent2: #1a5c8a;
+  --accent3: #2d7a3a;
+  --muted: #6b6459;
+  --border: #d4cdc3;
+  --code-bg: #1a1a18;
+  --code-text: #e8e0d0;
+  --warn-bg: #fdf3e7;
+  --warn-border: #e8a84a;
+  --success-bg: #edf7ee;
+  --success-border: #4a9e56;
+  --info-bg: #e8f0f7;
+  --info-border: #4a7eb5;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* ── COVER PAGE ── */
+.cover {
+  min-height: 100vh;
+  background: var(--ink);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+  overflow: hidden;
+}
+
+.cover-noise {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: .4;
+  pointer-events: none;
+}
+
+.cover-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+
+.cover-top {
+  padding: 32px 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.cover-logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(255,255,255,.4);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.cover-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  border: 1px solid rgba(200,65,10,.4);
+  padding: 4px 10px;
+  border-radius: 2px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.cover-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 48px 32px;
+  position: relative;
+  z-index: 2;
+}
+
+.cover-chapter {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.cover-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: clamp(3rem, 8vw, 7rem);
+  line-height: .95;
+  color: #fff;
+  margin-bottom: 16px;
+  letter-spacing: -.02em;
+}
+
+.cover-title em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.cover-subtitle {
+  font-family: 'Fraunces', serif;
+  font-weight: 300;
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+  color: rgba(255,255,255,.55);
+  font-style: italic;
+  margin-bottom: 48px;
+  max-width: 600px;
+}
+
+.cover-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.08);
+  max-width: 700px;
+}
+
+.cover-meta-item {
+  padding: 16px 20px;
+  background: var(--ink);
+}
+
+.cover-meta-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: rgba(255,255,255,.35);
+  text-transform: uppercase;
+  letter-spacing: .15em;
+  margin-bottom: 4px;
+}
+
+.cover-meta-value {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  color: rgba(255,255,255,.85);
+  font-weight: 500;
+}
+
+.cover-bottom {
+  padding: 24px 48px;
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(255,255,255,.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cover-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.cover-nav-btn {
+  padding: 10px 20px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: none;
+  transition: all .2s;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.cover-nav-btn.primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.cover-nav-btn.primary:hover { background: #e04d1a; }
+
+.cover-nav-btn.secondary {
+  background: rgba(255,255,255,.08);
+  color: rgba(255,255,255,.6);
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+.cover-nav-btn.secondary:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+.cover-scroll {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(255,255,255,.25);
+  letter-spacing: .1em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── TOP NAV ── */
+.topnav {
+  background: var(--ink);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  border-bottom: 2px solid var(--accent);
+  display: none;
+}
+
+.topnav.visible { display: block; }
+
+.topnav-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  height: 52px;
+  gap: 0;
+}
+
+.topnav-brand {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-right: 32px;
+  flex-shrink: 0;
+}
+
+.topnav-items {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topnav-items::-webkit-scrollbar { display: none; }
+
+.topnav-item {
+  padding: 0 16px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+  cursor: pointer;
+  border: none;
+  background: none;
+  transition: all .15s;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+}
+
+.topnav-item:hover { color: rgba(255,255,255,.8); }
+.topnav-item.active { color: #fff; border-bottom-color: var(--accent); }
+
+/* ── MAIN LAYOUT ── */
+.content-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* ── SECTIONS ── */
+.tp-section {
+  display: none;
+  padding: 64px 48px 80px;
+  border-bottom: 1px solid var(--border);
+  animation: reveal .35s ease;
+}
+
+.tp-section.active { display: block; }
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-num {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 5rem;
+  line-height: 1;
+  color: var(--paper3);
+  letter-spacing: -.04em;
+  user-select: none;
+  margin-top: -8px;
+}
+
+.section-header-text {}
+
+.section-kicker {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: 12px;
+  letter-spacing: -.02em;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 600px;
+  line-height: 1.7;
+}
+
+/* ── TYPOGRAPHY ── */
+h3 {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--ink);
+  margin: 36px 0 14px;
+  letter-spacing: -.01em;
+}
+
+h4 {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: .9rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin: 24px 0 10px;
+}
+
+p { color: #3a3530; margin-bottom: 14px; }
+
+code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: .82em;
+  background: var(--paper3);
+  padding: 2px 5px;
+  border-radius: 2px;
+  color: var(--accent);
+}
+
+/* ── CALLOUTS ── */
+.callout {
+  border-left: 3px solid;
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.callout-head {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.callout.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: #6b4a10;
+}
+.callout.warn .callout-head { color: var(--warn-border); }
+
+.callout.success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: #1e4d24;
+}
+.callout.success .callout-head { color: var(--success-border); }
+
+.callout.info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: #1a3d5c;
+}
+.callout.info .callout-head { color: var(--info-border); }
+
+/* ── CODE BLOCKS ── */
+.code-wrap {
+  margin: 20px 0;
+  border-radius: 0;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--paper3), 4px 4px 0 1px var(--border);
+}
+
+.code-bar {
+  background: #121210;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #2a2a26;
+}
+
+.code-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.code-dots { display: flex; gap: 5px; }
+.code-dot { width: 10px; height: 10px; border-radius: 50%; }
+.code-dot.r { background: #ff5f57; }
+.code-dot.y { background: #febc2e; }
+.code-dot.g { background: #28c840; }
+
+.code-filename {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(255,255,255,.4);
+}
+
+.copy-btn {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.1);
+  color: rgba(255,255,255,.4);
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.copy-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.copy-btn.done { color: #28c840; border-color: #28c840; }
+
+.code-pre {
+  background: var(--code-bg);
+  padding: 20px;
+  overflow-x: auto;
+}
+
+.code-pre pre {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--code-text);
+  white-space: pre;
+}
+
+/* Syntax */
+.kw  { color: #f97583; }
+.fn  { color: #b392f0; }
+.str { color: #9ecbff; }
+.cm  { color: #6a737d; font-style: italic; }
+.nb  { color: #79b8ff; }
+.op  { color: #f97583; }
+.cl  { color: #ffab70; }
+.va  { color: #e1e4e8; }
+.nu  { color: #79b8ff; }
+
+/* ── PIPELINE ── */
+.flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin: 28px 0;
+  overflow-x: auto;
+}
+
+.flow-node {
+  flex: 1;
+  min-width: 130px;
+  background: var(--paper2);
+  border: 1px solid var(--border);
+  border-right: none;
+  padding: 20px 16px;
+  position: relative;
+  transition: all .2s;
+}
+
+.flow-node:last-child { border-right: 1px solid var(--border); }
+
+.flow-node:hover {
+  background: var(--ink);
+  z-index: 1;
+}
+
+.flow-node:hover .flow-node-label,
+.flow-node:hover .flow-node-desc,
+.flow-node:hover .flow-node-io { color: rgba(255,255,255,.7); }
+.flow-node:hover .flow-node-icon { filter: invert(1); }
+.flow-node:hover .flow-node-label { color: #fff; }
+
+.flow-node-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: .1em;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.flow-node-icon { font-size: 22px; margin-bottom: 8px; display: block; }
+
+.flow-node-label {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.flow-node-desc {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.flow-node-io {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  line-height: 1.6;
+}
+
+/* ── STEPS ── */
+.install-steps { counter-reset: istep; }
+
+.istep {
+  counter-increment: istep;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 20px;
+  margin-bottom: 28px;
+  align-items: start;
+}
+
+.istep-num {
+  width: 48px; height: 48px;
+  background: var(--ink);
+  color: #fff;
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 1.3rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.istep-content h4 {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0 0 6px;
+}
+
+.istep-content p { font-size: 13.5px; color: var(--muted); margin-bottom: 10px; }
+
+/* ── TABLE ── */
+.tp-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13.5px;
+}
+
+.tp-table thead tr {
+  background: var(--ink);
+  color: #fff;
+}
+
+.tp-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.tp-table td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.tp-table tr:hover td { background: var(--paper2); }
+.tp-table code { font-size: 11px; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+
+.badge.red { background: #fde8e8; color: var(--accent); border: 1px solid #f5c2c2; }
+.badge.blue { background: #e8f0f7; color: var(--accent2); border: 1px solid #b5cfe8; }
+.badge.green { background: #e8f5ea; color: var(--accent3); border: 1px solid #b5debb; }
+
+/* ── EXPLAIN GRID ── */
+.explain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+.explain-card {
+  background: var(--paper);
+  padding: 20px;
+}
+
+.explain-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.explain-icon {
+  width: 32px; height: 32px;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.explain-card-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.explain-card p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 0;
+  line-height: 1.6;
+}
+
+/* ── SIMULATOR ── */
+.sim-wrap {
+  border: 1px solid var(--border);
+  box-shadow: 5px 5px 0 var(--border);
+  margin: 24px 0;
+  overflow: hidden;
+}
+
+.sim-titlebar {
+  background: var(--ink);
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sim-tb-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sim-dots { display: flex; gap: 5px; }
+.sim-dot { width: 10px; height: 10px; border-radius: 50%; }
+.sim-dot.r { background: #ff5f57; }
+.sim-dot.y { background: #febc2e; }
+.sim-dot.g { background: #28c840; }
+
+.sim-title-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(255,255,255,.5);
+  letter-spacing: .08em;
+}
+
+.sim-status-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: rgba(40,200,64,.15);
+  color: #28c840;
+  border: 1px solid rgba(40,200,64,.3);
+}
+
+.sim-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 400px;
+}
+
+@media (max-width: 700px) { .sim-body { grid-template-columns: 1fr; } }
+
+.sim-input-pane {
+  background: #1a1a18;
+  border-right: 1px solid #2a2a26;
+  display: flex;
+  flex-direction: column;
+}
+
+.sim-pane-header {
+  padding: 10px 16px;
+  background: #121210;
+  border-bottom: 1px solid #2a2a26;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(255,255,255,.3);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sim-phase-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.sim-phase-tag.map { background: rgba(200,65,10,.2); color: var(--accent); border: 1px solid rgba(200,65,10,.3); }
+.sim-phase-tag.reduce { background: rgba(26,92,138,.2); color: #79b8ff; border: 1px solid rgba(26,92,138,.3); }
+
+.sim-textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--code-text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  padding: 16px;
+  resize: none;
+  outline: none;
+  line-height: 1.7;
+}
+
+.sim-controls-bar {
+  background: #121210;
+  border-top: 1px solid #2a2a26;
+  padding: 10px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.sim-run-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.sim-run-btn:hover { background: #e04d1a; }
+.sim-run-btn:disabled { background: #333; color: #555; cursor: not-allowed; }
+
+.sim-reset-btn {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.1);
+  color: rgba(255,255,255,.4);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.sim-reset-btn:hover { border-color: rgba(255,255,255,.3); color: rgba(255,255,255,.7); }
+
+.sim-progress {
+  height: 2px;
+  background: #2a2a26;
+}
+
+.sim-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width .5s ease;
+}
+
+.sim-output-pane {
+  background: #0f0f0d;
+  display: flex;
+  flex-direction: column;
+}
+
+.sim-output-body {
+  flex: 1;
+  padding: 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-y: auto;
+  max-height: 380px;
+}
+
+.out-dim    { color: #3a3a36; }
+.out-phase  { color: rgba(255,255,255,.25); border-top: 1px solid #1e1e1a; padding-top: 8px; margin-top: 4px; }
+.out-map    { color: #6a9fb5; }
+.out-shuffle{ color: #9b8ec4; }
+.out-reduce { color: #28c840; }
+.out-error  { color: #ff5f57; }
+.out-header { color: rgba(255,255,255,.55); font-weight: 600; }
+
+/* ── RESULTS VISUAL ── */
+.results-bars {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.result-key {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--ink);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-bar-bg {
+  height: 24px;
+  background: var(--paper3);
+  position: relative;
+  overflow: hidden;
+}
+
+.result-bar-fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 1s ease;
+  width: 0%;
+}
+
+.result-bar-fill.accent { background: var(--accent); }
+.result-bar-fill.blue { background: var(--accent2); }
+.result-bar-fill.green { background: var(--accent3); }
+
+.result-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
+/* ── DIVIDER ── */
+.ornament {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 32px 0;
+  color: var(--border);
+}
+
+.ornament::before, .ornament::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.ornament span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: .1em;
+}
+
+/* ── FOOTER ── */
+.tp-footer {
+  background: var(--ink);
+  color: rgba(255,255,255,.4);
+  padding: 32px 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.footer-title { color: rgba(255,255,255,.75); font-size: 12px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .cover-top, .cover-bottom { padding: 20px 24px; }
+  .cover-body { padding: 32px 24px; }
+  .tp-section { padding: 40px 24px 60px; }
+  .section-header { grid-template-columns: 1fr; }
+  .section-num { font-size: 3rem; }
+  .tp-footer { flex-direction: column; gap: 8px; text-align: center; }
+}
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════
+     COVER PAGE
+════════════════════════════════════════ -->
+<section class="cover" id="cover">
+  <div class="cover-noise"></div>
+  <div class="cover-grid"></div>
+
+  <div class="cover-top">
+    <div class="cover-logo">EPS · Dép. Informatique · Big Data</div>
+    <div class="cover-badge">TP Chapitre 02</div>
+  </div>
+
+  <div class="cover-body">
+    <div class="cover-chapter">// Travaux Pratiques — Big Data</div>
+    <h1 class="cover-title">Hadoop<br>&amp; <em>Map</em>Reduce</h1>
+    <p class="cover-subtitle">Installation sur Windows via WSL2 &amp; Analyse de Logs Apache avec MapReduce</p>
+
+    <div class="cover-meta-grid">
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Étudiant</div>
+        <div class="cover-meta-value">Mohamed Khalil Khelifi</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Enseignant</div>
+        <div class="cover-meta-value">MR Kamel Garrouch</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Hadoop</div>
+        <div class="cover-meta-value">Version 3.3.6</div>
+      </div>
+      <div class="cover-meta-item">
+        <div class="cover-meta-label">Année</div>
+        <div class="cover-meta-value">2024 – 2025</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="cover-nav">
+      <button class="cover-nav-btn primary" onclick="enterTP()">Commencer le TP →</button>
+      <button class="cover-nav-btn secondary" onclick="gotoSection('s5')">Simulateur ▶</button>
+    </div>
+    <div class="cover-scroll">↓ &nbsp; Scroll pour commencer</div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════
+     TOP NAV
+════════════════════════════════════════ -->
+<nav class="topnav" id="topnav">
+  <div class="topnav-inner">
+    <div class="topnav-brand">Hadoop TP</div>
+    <div class="topnav-items">
+      <button class="topnav-item active" onclick="showSec('s1',this)">I · Objectifs</button>
+      <button class="topnav-item" onclick="showSec('s2',this)">II · Installation</button>
+      <button class="topnav-item" onclick="showSec('s3',this)">III · Configuration</button>
+      <button class="topnav-item" onclick="showSec('s4',this)">IV · Log Analyzer</button>
+      <button class="topnav-item" onclick="showSec('s5',this)">V · Simulateur</button>
+      <button class="topnav-item" onclick="showSec('s6',this)">VI · Référence HDFS</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════
+     CONTENT
+════════════════════════════════════════ -->
+<div class="content-wrap">
+
+  <!-- ── S1 : OBJECTIFS ── -->
+  <section class="tp-section active" id="s1">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Introduction</div>
+        <h2 class="section-title">Objectifs &amp; Prérequis</h2>
+        <p class="section-desc">Configurer Apache Hadoop 3.3.6 sur Windows via WSL2, puis implémenter un <strong>analyseur de logs Apache</strong> en MapReduce — un cas d'usage réel utilisé en production.</p>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-head">À la fin de ce TP</div>
+      Vous serez capable de configurer un cluster Hadoop pseudo-distribué, d'écrire un job MapReduce Java complet, et d'extraire des métriques pertinentes à partir de logs serveur réels.
+    </div>
+
+    <h3>Pourquoi l'analyse de logs ?</h3>
+    <p>Les serveurs Apache génèrent des millions de lignes de logs par jour. MapReduce permet de les traiter en parallèle pour extraire des statistiques : pages les plus visitées, codes d'erreur, IPs suspectes. C'est un cas d'usage réel, contrairement au WordCount.</p>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">📊</div>
+          <div class="explain-card-title">Cas d'usage réel</div>
+        </div>
+        <p>Les logs Apache sont utilisés par Netflix, Amazon, Google pour monitorer leur trafic. MapReduce est la solution standard pour les analyser à grande échelle.</p>
+      </div>
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">🗺️</div>
+          <div class="explain-card-title">Concepts avancés</div>
+        </div>
+        <p>On utilise le parsing de chaînes, les regex, les compteurs multiples — bien plus riche que le WordCount pour comprendre MapReduce en profondeur.</p>
+      </div>
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">🎯</div>
+          <div class="explain-card-title">3 métriques extraites</div>
+        </div>
+        <p>Pages les plus visitées, distribution des codes HTTP (200, 404, 500), et volume de données transféré par endpoint.</p>
+      </div>
+    </div>
+
+    <h3>Logiciels requis</h3>
+    <table class="tp-table">
+      <thead>
+        <tr><th>Composant</th><th>Rôle</th><th>Version</th><th>Statut</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Ubuntu 22.04 via WSL2</td><td>Environnement Linux</td><td>22.04 LTS</td><td><span class="badge red">requis</span></td></tr>
+        <tr><td>OpenJDK 8</td><td>Runtime Java pour Hadoop</td><td>1.8.x</td><td><span class="badge red">requis</span></td></tr>
+        <tr><td>OpenSSH</td><td>Communication inter-nœuds</td><td>inclus</td><td><span class="badge blue">inclus</span></td></tr>
+        <tr><td>Apache Hadoop</td><td>Framework MapReduce + HDFS</td><td>3.3.6</td><td><span class="badge green">à installer</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ── S2 : INSTALLATION ── -->
+  <section class="tp-section" id="s2">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Partie I</div>
+        <h2 class="section-title">Installation WSL2, Java &amp; SSH</h2>
+        <p class="section-desc">Mise en place de l'environnement Linux sous Windows sans machine virtuelle.</p>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-head">⚠ Prérequis Windows</div>
+      Toutes les commandes PowerShell doivent être exécutées <strong>en tant qu'Administrateur</strong> — clic droit → PowerShell (Admin).
+    </div>
+
+    <h3>Activer WSL2</h3>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">PowerShell (Admin) — Windows 11</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre><span class="cm"># Une seule commande — Windows 11 gère tout automatiquement</span>
+wsl --install -d Ubuntu-22.04
+
+<span class="cm"># Redémarrez ensuite votre PC</span></pre></div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">PowerShell (Admin) — Windows 10</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+<span class="cm"># Redémarrer, puis :</span>
+wsl --set-default-version 2
+wsl --install -d Ubuntu-22.04</pre></div>
+    </div>
+
+    <div class="callout success">
+      <div class="callout-head">✓ Vérification</div>
+      <code>wsl --list --verbose</code> doit afficher Ubuntu-22.04 avec VERSION = <strong>2</strong>.
+    </div>
+
+    <div class="ornament"><span>§</span></div>
+
+    <h3>Installer Java OpenJDK 8</h3>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash — Terminal Ubuntu</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>sudo apt update && sudo apt upgrade -y
+sudo apt install openjdk-8-jdk -y
+
+<span class="cm"># Configurer JAVA_HOME automatiquement</span>
+JAVA_HOME_PATH=$(dirname $(dirname $(readlink -f $(which java))))
+sed -i '/JAVA_HOME/d' ~/.bashrc
+echo "export JAVA_HOME=$JAVA_HOME_PATH" >> ~/.bashrc
+echo 'export PATH=$PATH:$JAVA_HOME/bin' >> ~/.bashrc
+source ~/.bashrc
+
+echo $JAVA_HOME  <span class="cm"># doit afficher /usr/lib/jvm/java-8-openjdk-amd64</span></pre></div>
+    </div>
+
+    <h3>Configurer SSH (requis par Hadoop)</h3>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>sudo apt install openssh-server openssh-client -y
+ssh-keygen -t rsa -P '' -f ~/.ssh/id_rsa
+cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+chmod 0600 ~/.ssh/authorized_keys
+sudo service ssh start
+
+<span class="cm"># Test : doit se connecter sans mot de passe</span>
+ssh localhost</pre></div>
+    </div>
+  </section>
+
+  <!-- ── S3 : CONFIGURATION ── -->
+  <section class="tp-section" id="s3">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Partie II</div>
+        <h2 class="section-title">Installation &amp; Configuration Hadoop</h2>
+        <p class="section-desc">Téléchargement, variables d'environnement et fichiers XML de configuration.</p>
+      </div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash — Téléchargement</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>cd ~
+wget https://downloads.apache.org/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz
+tar -xzvf hadoop-3.3.6.tar.gz
+sudo mv hadoop-3.3.6 /usr/local/hadoop
+sudo chown -R $USER:$USER /usr/local/hadoop</pre></div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash — Variables d'environnement</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>cat >> ~/.bashrc << 'EOF'
+export HADOOP_HOME=/usr/local/hadoop
+export HADOOP_INSTALL=$HADOOP_HOME
+export HADOOP_MAPRED_HOME=$HADOOP_HOME
+export HADOOP_COMMON_HOME=$HADOOP_HOME
+export HADOOP_HDFS_HOME=$HADOOP_HOME
+export YARN_HOME=$HADOOP_HOME
+export PATH=$PATH:$HADOOP_HOME/sbin:$HADOOP_HOME/bin
+EOF
+source ~/.bashrc && hadoop version</pre></div>
+    </div>
+
+    <h3>Fichiers XML — /usr/local/hadoop/etc/hadoop/</h3>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">core-site.xml</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre><span class="op">&lt;configuration&gt;</span>
+  <span class="op">&lt;property&gt;</span>
+    <span class="nb">&lt;name&gt;</span><span class="va">hadoop.tmp.dir</span><span class="nb">&lt;/name&gt;</span>
+    <span class="str">&lt;value&gt;</span>/usr/local/hadoop/tmp<span class="str">&lt;/value&gt;</span>
+  <span class="op">&lt;/property&gt;</span>
+  <span class="op">&lt;property&gt;</span>
+    <span class="nb">&lt;name&gt;</span><span class="va">fs.defaultFS</span><span class="nb">&lt;/name&gt;</span>
+    <span class="str">&lt;value&gt;</span>hdfs://localhost:9000<span class="str">&lt;/value&gt;</span>
+  <span class="op">&lt;/property&gt;</span>
+<span class="op">&lt;/configuration&gt;</span></pre></div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">hdfs-site.xml</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre><span class="op">&lt;configuration&gt;</span>
+  <span class="op">&lt;property&gt;</span>
+    <span class="nb">&lt;name&gt;</span><span class="va">dfs.replication</span><span class="nb">&lt;/name&gt;</span>
+    <span class="str">&lt;value&gt;</span>1<span class="str">&lt;/value&gt;</span>
+  <span class="op">&lt;/property&gt;</span>
+  <span class="op">&lt;property&gt;</span>
+    <span class="nb">&lt;name&gt;</span><span class="va">dfs.namenode.name.dir</span><span class="nb">&lt;/name&gt;</span>
+    <span class="str">&lt;value&gt;</span>file:///usr/local/hadoop/tmp/hdfs/namenode<span class="str">&lt;/value&gt;</span>
+  <span class="op">&lt;/property&gt;</span>
+  <span class="op">&lt;property&gt;</span>
+    <span class="nb">&lt;name&gt;</span><span class="va">dfs.datanode.data.dir</span><span class="nb">&lt;/name&gt;</span>
+    <span class="str">&lt;value&gt;</span>file:///usr/local/hadoop/tmp/hdfs/datanode<span class="str">&lt;/value&gt;</span>
+  <span class="op">&lt;/property&gt;</span>
+<span class="op">&lt;/configuration&gt;</span></pre></div>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-head">⚠ Formatage unique</div>
+      <code>hdfs namenode -format</code> ne doit être exécuté <strong>qu'une seule fois</strong>. Le répéter efface toutes les données HDFS.
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash — Démarrage du cluster</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>mkdir -p /usr/local/hadoop/tmp
+hdfs namenode -format    <span class="cm"># UNE SEULE FOIS</span>
+start-dfs.sh
+start-yarn.sh
+jps   <span class="cm"># → NameNode DataNode SecondaryNameNode ResourceManager NodeManager</span></pre></div>
+    </div>
+
+    <table class="tp-table">
+      <thead><tr><th>Interface</th><th>URL</th><th>Rôle</th></tr></thead>
+      <tbody>
+        <tr><td>HDFS NameNode</td><td><code>localhost:9870</code></td><td>État du système de fichiers</td></tr>
+        <tr><td>YARN ResourceManager</td><td><code>localhost:8088</code></td><td>Suivi des jobs en temps réel</td></tr>
+        <tr><td>DataNode</td><td><code>localhost:9864</code></td><td>État du nœud de données</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ── S4 : LOG ANALYZER ── -->
+  <section class="tp-section" id="s4">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Exercice MapReduce</div>
+        <h2 class="section-title">Log Analyzer — Analyse de Logs Apache</h2>
+        <p class="section-desc">Un analyseur de logs HTTP Apache — cas d'usage réel utilisé par les équipes DevOps pour monitorer leurs serveurs.</p>
+      </div>
+    </div>
+
+    <h3>Flux MapReduce</h3>
+    <div class="flow">
+      <div class="flow-node">
+        <div class="flow-node-num">01 · Input</div>
+        <span class="flow-node-icon">📋</span>
+        <div class="flow-node-label">Logs HDFS</div>
+        <div class="flow-node-desc">Fichier access.log Apache au format CLF</div>
+        <div class="flow-node-io">IP · URL · Code · Bytes</div>
+      </div>
+      <div class="flow-node">
+        <div class="flow-node-num">02 · Map</div>
+        <span class="flow-node-icon">🔍</span>
+        <div class="flow-node-label">Parser</div>
+        <div class="flow-node-desc">Regex sur chaque ligne. Extrait URL et code HTTP</div>
+        <div class="flow-node-io">(url:200, 1)<br>(url:404, 1)</div>
+      </div>
+      <div class="flow-node">
+        <div class="flow-node-num">03 · Shuffle</div>
+        <span class="flow-node-icon">🔀</span>
+        <div class="flow-node-label">Groupement</div>
+        <div class="flow-node-desc">Hadoop regroupe les clés identiques automatiquement</div>
+        <div class="flow-node-io">/api:200 → [1,1,1]</div>
+      </div>
+      <div class="flow-node">
+        <div class="flow-node-num">04 · Reduce</div>
+        <span class="flow-node-icon">➕</span>
+        <div class="flow-node-label">Agrégation</div>
+        <div class="flow-node-desc">Comptage des occurrences par endpoint et code HTTP</div>
+        <div class="flow-node-io">/api:200 → 847<br>/api:404 → 12</div>
+      </div>
+      <div class="flow-node">
+        <div class="flow-node-num">05 · Output</div>
+        <span class="flow-node-icon">📊</span>
+        <div class="flow-node-label">Résultats</div>
+        <div class="flow-node-desc">Fichier trié dans HDFS</div>
+        <div class="flow-node-io">part-r-00000</div>
+      </div>
+    </div>
+
+    <h3>Format du fichier de logs (Apache CLF)</h3>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">access.log — Format Apache Combined Log Format</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre><span class="cm"># Format : IP - user [date] "METHOD /url HTTP/1.1" code bytes</span>
+192.168.1.10 - admin [10/Jan/2025:08:12:03 +0000] "GET /api/users HTTP/1.1" 200 4523
+10.0.0.5 - - [10/Jan/2025:08:12:07 +0000] "GET /dashboard HTTP/1.1" 200 12847
+172.16.0.8 - - [10/Jan/2025:08:12:11 +0000] "POST /api/login HTTP/1.1" 401 312
+192.168.1.10 - - [10/Jan/2025:08:12:15 +0000] "GET /api/products HTTP/1.1" 200 8901
+10.0.0.7 - - [10/Jan/2025:08:12:19 +0000] "GET /api/users HTTP/1.1" 200 4523
+172.16.0.3 - - [10/Jan/2025:08:12:23 +0000] "GET /static/app.js HTTP/1.1" 304 0
+192.168.1.20 - - [10/Jan/2025:08:12:27 +0000] "GET /unknown-page HTTP/1.1" 404 287
+10.0.0.5 - - [10/Jan/2025:08:12:31 +0000] "GET /api/users HTTP/1.1" 200 4523
+172.16.0.8 - - [10/Jan/2025:08:12:35 +0000] "POST /api/login HTTP/1.1" 200 512
+192.168.1.10 - - [10/Jan/2025:08:12:39 +0000] "GET /dashboard HTTP/1.1" 200 12847</pre></div>
+    </div>
+
+    <h3>Préparation des données dans HDFS</h3>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>mkdir -p ~/tp-logs && cd ~/tp-logs
+
+<span class="cm"># Créer le fichier de logs de test</span>
+cat > access.log << 'EOF'
+192.168.1.10 - admin [10/Jan/2025:08:12:03 +0000] "GET /api/users HTTP/1.1" 200 4523
+10.0.0.5 - - [10/Jan/2025:08:12:07 +0000] "GET /dashboard HTTP/1.1" 200 12847
+172.16.0.8 - - [10/Jan/2025:08:12:11 +0000] "POST /api/login HTTP/1.1" 401 312
+192.168.1.10 - - [10/Jan/2025:08:12:15 +0000] "GET /api/products HTTP/1.1" 200 8901
+10.0.0.7 - - [10/Jan/2025:08:12:19 +0000] "GET /api/users HTTP/1.1" 200 4523
+172.16.0.3 - - [10/Jan/2025:08:12:23 +0000] "GET /static/app.js HTTP/1.1" 304 0
+192.168.1.20 - - [10/Jan/2025:08:12:27 +0000] "GET /unknown-page HTTP/1.1" 404 287
+10.0.0.5 - - [10/Jan/2025:08:12:31 +0000] "GET /api/users HTTP/1.1" 200 4523
+EOF
+
+<span class="cm"># Copier dans HDFS</span>
+hdfs dfs -mkdir -p /user/$USER/logs/input
+hdfs dfs -put access.log /user/$USER/logs/input/
+hdfs dfs -ls /user/$USER/logs/input/</pre></div>
+    </div>
+
+    <h3>Code Java — LogAnalyzer.java</h3>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">🔍</div>
+          <div class="explain-card-title">Mapper — Parser Regex</div>
+        </div>
+        <p>Utilise une expression régulière pour extraire l'URL et le code HTTP de chaque ligne. La clé émise est <code>"URL:CODE"</code>, la valeur est <code>1</code>.</p>
+      </div>
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">⚡</div>
+          <div class="explain-card-title">Combiner — Optimisation</div>
+        </div>
+        <p>Pre-agrège les résultats localement sur chaque nœud avant l'envoi réseau. Réduit drastiquement le volume de données shufflé.</p>
+      </div>
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">➕</div>
+          <div class="explain-card-title">Reducer — Agrégation</div>
+        </div>
+        <p>Reçoit toutes les occurrences de chaque clé <code>"URL:CODE"</code> et les somme pour produire le comptage final.</p>
+      </div>
+      <div class="explain-card">
+        <div class="explain-card-head">
+          <div class="explain-icon">🛡️</div>
+          <div class="explain-card-title">Gestion d'erreurs</div>
+        </div>
+        <p>Les lignes malformées sont ignorées grâce au <code>if (matcher.find())</code>. Le job continue même si certaines lignes ne matchent pas.</p>
+      </div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">LogAnalyzer.java</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre><span class="kw">import</span> java.io.IOException;
+<span class="kw">import</span> java.util.regex.Matcher;
+<span class="kw">import</span> java.util.regex.Pattern;
+<span class="kw">import</span> org.apache.hadoop.conf.Configuration;
+<span class="kw">import</span> org.apache.hadoop.fs.Path;
+<span class="kw">import</span> org.apache.hadoop.io.IntWritable;
+<span class="kw">import</span> org.apache.hadoop.io.Text;
+<span class="kw">import</span> org.apache.hadoop.mapreduce.Job;
+<span class="kw">import</span> org.apache.hadoop.mapreduce.Mapper;
+<span class="kw">import</span> org.apache.hadoop.mapreduce.Reducer;
+<span class="kw">import</span> org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+<span class="kw">import</span> org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+
+<span class="kw">public class</span> <span class="cl">LogAnalyzer</span> {
+
+  <span class="cm">/**
+   * FORMAT APACHE CLF :
+   * 192.168.1.1 - user [date] "METHOD /url HTTP/1.1" CODE bytes
+   *
+   * Regex : capture le groupe 2 (URL) et groupe 3 (code HTTP)
+   */</span>
+  <span class="kw">private static final</span> String LOG_PATTERN =
+    <span class="str">"^(\\S+) \\S+ \\S+ \\[.*?\\] \"\\S+ (\\S+) \\S+\" (\\d{3}) (\\d+|-)"</span>;
+
+  <span class="cm">// ── MAPPER ─────────────────────────────────────────────────────</span>
+  <span class="kw">public static class</span> <span class="cl">LogMapper</span>
+      <span class="kw">extends</span> <span class="cl">Mapper</span>&lt;Object, Text, Text, IntWritable&gt; {
+
+    <span class="kw">private final</span> Pattern pattern = Pattern.compile(LOG_PATTERN);
+    <span class="kw">private final</span> IntWritable one = <span class="kw">new</span> IntWritable(1);
+    <span class="kw">private final</span> Text outKey = <span class="kw">new</span> Text();
+
+    <span class="kw">public void</span> <span class="fn">map</span>(Object key, Text value, Context context)
+        <span class="kw">throws</span> IOException, InterruptedException {
+
+      String line = value.toString();
+      Matcher m = pattern.matcher(line);
+
+      <span class="kw">if</span> (m.find()) {
+        String url      = m.group(2);   <span class="cm">// ex: /api/users</span>
+        String httpCode = m.group(3);   <span class="cm">// ex: 200</span>
+
+        <span class="cm">// Clé : "URL:CODE" — on peut compter par endpoint ET par statut</span>
+        outKey.set(url + <span class="str">":"</span> + httpCode);
+        context.write(outKey, one);     <span class="cm">// émettre ("/api/users:200", 1)</span>
+      }
+      <span class="cm">// Les lignes malformées sont silencieusement ignorées</span>
+    }
+  }
+
+  <span class="cm">// ── REDUCER ────────────────────────────────────────────────────</span>
+  <span class="kw">public static class</span> <span class="cl">LogReducer</span>
+      <span class="kw">extends</span> <span class="cl">Reducer</span>&lt;Text, IntWritable, Text, IntWritable&gt; {
+
+    <span class="kw">private final</span> IntWritable result = <span class="kw">new</span> IntWritable();
+
+    <span class="kw">public void</span> <span class="fn">reduce</span>(Text key, Iterable&lt;IntWritable&gt; values,
+        Context context) <span class="kw">throws</span> IOException, InterruptedException {
+
+      <span class="kw">int</span> total = 0;
+      <span class="kw">for</span> (IntWritable val : values) {
+        total += val.get();
+      }
+      result.set(total);
+      context.write(key, result);       <span class="cm">// émettre ("/api/users:200", 847)</span>
+    }
+  }
+
+  <span class="cm">// ── MAIN ───────────────────────────────────────────────────────</span>
+  <span class="kw">public static void</span> <span class="fn">main</span>(String[] args) <span class="kw">throws</span> Exception {
+    Configuration conf = <span class="kw">new</span> Configuration();
+    Job job = Job.getInstance(conf, <span class="str">"Log Analyzer"</span>);
+
+    job.setJarByClass(LogAnalyzer.<span class="kw">class</span>);
+    job.setMapperClass(LogMapper.<span class="kw">class</span>);
+    job.setCombinerClass(LogReducer.<span class="kw">class</span>);  <span class="cm">// pré-agrégation locale</span>
+    job.setReducerClass(LogReducer.<span class="kw">class</span>);
+
+    job.setOutputKeyClass(Text.<span class="kw">class</span>);
+    job.setOutputValueClass(IntWritable.<span class="kw">class</span>);
+
+    FileInputFormat.addInputPath(job, <span class="kw">new</span> Path(args[0]));
+    FileOutputFormat.setOutputPath(job, <span class="kw">new</span> Path(args[1]));
+
+    System.exit(job.waitForCompletion(<span class="kw">true</span>) ? 0 : 1);
+  }
+}</pre></div>
+    </div>
+
+    <h3>Compilation et exécution</h3>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>cd ~/tp-logs
+mkdir -p src classes
+nano src/LogAnalyzer.java   <span class="cm"># coller le code ci-dessus</span>
+
+<span class="cm"># Compilation</span>
+javac -classpath $(hadoop classpath) -d classes src/LogAnalyzer.java
+
+<span class="cm"># Packaging</span>
+jar -cvf loganalyzer.jar -C classes/ .
+
+<span class="cm"># Exécution MapReduce</span>
+hdfs dfs -rm -r /user/$USER/logs/output 2>/dev/null
+hadoop jar loganalyzer.jar LogAnalyzer \
+    /user/$USER/logs/input \
+    /user/$USER/logs/output
+
+<span class="cm"># Résultats</span>
+hdfs dfs -cat /user/$USER/logs/output/part-r-00000</pre></div>
+    </div>
+
+    <h3>Résultat attendu</h3>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">part-r-00000 — trié alphabétiquement par clé</span>
+        </div>
+      </div>
+      <div class="code-pre"><pre><span class="nb">/api/login:200</span>        <span class="nu">1</span>
+<span class="nb">/api/login:401</span>        <span class="nu">1</span>
+<span class="nb">/api/products:200</span>     <span class="nu">1</span>
+<span class="nb">/api/users:200</span>        <span class="nu">3</span>
+<span class="nb">/dashboard:200</span>        <span class="nu">2</span>
+<span class="nb">/static/app.js:304</span>   <span class="nu">1</span>
+<span class="nb">/unknown-page:404</span>     <span class="nu">1</span></pre></div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-head">Interprétation</div>
+      On voit immédiatement que <code>/api/users</code> est l'endpoint le plus appelé (3 fois), qu'il y a une erreur 401 sur <code>/api/login</code> et une 404 sur <code>/unknown-page</code>. En production, ce résultat permet de détecter des attaques, optimiser le cache, ou corriger des liens brisés.
+    </div>
+  </section>
+
+  <!-- ── S5 : SIMULATEUR ── -->
+  <section class="tp-section" id="s5">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Simulateur Interactif</div>
+        <h2 class="section-title">Log Analyzer — Simulation en direct</h2>
+        <p class="section-desc">Entrez vos propres lignes de logs Apache et visualisez les 3 phases MapReduce en temps réel.</p>
+      </div>
+    </div>
+
+    <div class="sim-wrap">
+      <div class="sim-titlebar">
+        <div class="sim-tb-left">
+          <div class="sim-dots">
+            <div class="sim-dot r"></div>
+            <div class="sim-dot y"></div>
+            <div class="sim-dot g"></div>
+          </div>
+          <div class="sim-title-text">MapReduce Log Analyzer · Simulation</div>
+        </div>
+        <div class="sim-status-badge" id="sim-badge">READY</div>
+      </div>
+
+      <div class="sim-body">
+        <div class="sim-input-pane">
+          <div class="sim-pane-header">
+            <span>access.log</span>
+            <span class="sim-phase-tag map">INPUT</span>
+          </div>
+          <textarea class="sim-textarea" id="sim-input" spellcheck="false">192.168.1.10 - admin [10/Jan/2025:08:12:03 +0000] "GET /api/users HTTP/1.1" 200 4523
+10.0.0.5 - - [10/Jan/2025:08:12:07 +0000] "GET /dashboard HTTP/1.1" 200 12847
+172.16.0.8 - - [10/Jan/2025:08:12:11 +0000] "POST /api/login HTTP/1.1" 401 312
+192.168.1.10 - - [10/Jan/2025:08:12:15 +0000] "GET /api/products HTTP/1.1" 200 8901
+10.0.0.7 - - [10/Jan/2025:08:12:19 +0000] "GET /api/users HTTP/1.1" 200 4523
+172.16.0.3 - - [10/Jan/2025:08:12:23 +0000] "GET /static/app.js HTTP/1.1" 304 0
+192.168.1.20 - - [10/Jan/2025:08:12:27 +0000] "GET /unknown-page HTTP/1.1" 404 287
+10.0.0.5 - - [10/Jan/2025:08:12:31 +0000] "GET /api/users HTTP/1.1" 200 4523
+172.16.0.8 - - [10/Jan/2025:08:12:35 +0000] "POST /api/login HTTP/1.1" 200 512
+192.168.1.10 - - [10/Jan/2025:08:12:39 +0000] "GET /dashboard HTTP/1.1" 200 12847</textarea>
+          <div class="sim-controls-bar">
+            <button class="sim-run-btn" id="run-btn" onclick="runSim()">▶ &nbsp;Exécuter</button>
+            <button class="sim-reset-btn" onclick="resetSim()">Réinitialiser</button>
+          </div>
+        </div>
+
+        <div class="sim-output-pane">
+          <div class="sim-pane-header">
+            <span>output</span>
+            <span class="sim-phase-tag reduce">STDOUT</span>
+          </div>
+          <div class="sim-progress"><div class="sim-progress-fill" id="sim-prog"></div></div>
+          <div class="sim-output-body" id="sim-out">
+            <span class="out-dim">// En attente d'exécution...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Résultats visuels</h3>
+    <p>Après exécution, les endpoints les plus sollicités :</p>
+    <div class="results-bars" id="results-bars">
+      <p style="color:var(--muted);font-size:13px;">Lancez la simulation pour voir les résultats.</p>
+    </div>
+  </section>
+
+  <!-- ── S6 : REFERENCE HDFS ── -->
+  <section class="tp-section" id="s6">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <div class="section-header-text">
+        <div class="section-kicker">// Référence</div>
+        <h2 class="section-title">Commandes HDFS essentielles</h2>
+        <p class="section-desc">Aide-mémoire complet pour la manipulation de fichiers et la gestion du cluster.</p>
+      </div>
+    </div>
+
+    <h3>Gestion des fichiers</h3>
+    <table class="tp-table">
+      <thead><tr><th>Commande</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>hdfs dfs -ls /chemin</code></td><td>Lister le contenu d'un répertoire</td></tr>
+        <tr><td><code>hdfs dfs -mkdir /chemin</code></td><td>Créer un répertoire</td></tr>
+        <tr><td><code>hdfs dfs -put local /hdfs</code></td><td>Copier du local vers HDFS</td></tr>
+        <tr><td><code>hdfs dfs -get /hdfs/fic .</code></td><td>Copier de HDFS vers le local</td></tr>
+        <tr><td><code>hdfs dfs -cat /chemin/fic</code></td><td>Afficher le contenu d'un fichier</td></tr>
+        <tr><td><code>hdfs dfs -rm /chemin/fic</code></td><td>Supprimer un fichier</td></tr>
+        <tr><td><code>hdfs dfs -rm -r /chemin/</code></td><td>Supprimer un répertoire récursivement</td></tr>
+        <tr><td><code>hdfs dfs -du -h /chemin</code></td><td>Afficher la taille des fichiers</td></tr>
+        <tr><td><code>hdfs dfs -mv /src /dst</code></td><td>Déplacer ou renommer</td></tr>
+        <tr><td><code>hdfs dfs -cp /src /dst</code></td><td>Copier dans HDFS</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Gestion du cluster</h3>
+    <div class="code-wrap">
+      <div class="code-bar">
+        <div class="code-bar-left">
+          <div class="code-dots"><div class="code-dot r"></div><div class="code-dot y"></div><div class="code-dot g"></div></div>
+          <span class="code-filename">bash</span>
+        </div>
+        <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+      </div>
+      <div class="code-pre"><pre>start-all.sh            <span class="cm"># Démarrer tous les services</span>
+stop-all.sh             <span class="cm"># Arrêter tous les services</span>
+start-dfs.sh            <span class="cm"># HDFS uniquement</span>
+start-yarn.sh           <span class="cm"># YARN uniquement</span>
+jps                     <span class="cm"># Vérifier les services actifs</span>
+hdfs dfsadmin -report   <span class="cm"># Rapport détaillé du cluster</span>
+hdfs fsck /             <span class="cm"># Intégrité du système de fichiers</span></pre></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ── FOOTER ── -->
+<footer class="tp-footer">
+  <div>
+    <div class="footer-title">Big Data — Chapitre 2 : Hadoop & MapReduce</div>
+    École Polytechnique de Sousse · 2024/2025
+  </div>
+  <div>Enseignant : MR Kamel Garrouch · Mohamed Khalil Khelifi</div>
+</footer>
+
+<!-- ════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+// ── NAVIGATION ──────────────────────────────────────────────
+function enterTP() {
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('topnav').classList.add('visible');
+  showSec('s1');
+  window.scrollTo(0, 0);
+}
+
+function gotoSection(id) {
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('topnav').classList.add('visible');
+  showSec(id);
+  window.scrollTo(0, 0);
+}
+
+function showSec(id, btn) {
+  document.querySelectorAll('.tp-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.topnav-item').forEach(b => b.classList.remove('active'));
+  const sec = document.getElementById(id);
+  if (sec) sec.classList.add('active');
+  if (btn) btn.classList.add('active');
+  else {
+    const items = document.querySelectorAll('.topnav-item');
+    const map = { s1:0, s2:1, s3:2, s4:3, s5:4, s6:5 };
+    if (map[id] !== undefined && items[map[id]]) items[map[id]].classList.add('active');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── COPY ────────────────────────────────────────────────────
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrap').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = '✓ Copié';
+    btn.classList.add('done');
+    setTimeout(() => { btn.textContent = 'Copier'; btn.classList.remove('done'); }, 2000);
+  });
+}
+
+// ── SIMULATOR ───────────────────────────────────────────────
+const LOG_RE = /^(\S+) \S+ \S+ \[.*?\] "\S+ (\S+) \S+" (\d{3}) (\d+|-)/;
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function addOut(cls, text) {
+  const el = document.getElementById('sim-out');
+  const span = document.createElement('div');
+  span.className = cls;
+  span.textContent = text;
+  el.appendChild(span);
+  el.scrollTop = el.scrollHeight;
+}
+
+async function runSim() {
+  const btn = document.getElementById('run-btn');
+  const badge = document.getElementById('sim-badge');
+  const prog = document.getElementById('sim-prog');
+  const out = document.getElementById('sim-out');
+  const input = document.getElementById('sim-input').value.trim();
+
+  if (!input) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Exécution...';
+  badge.textContent = 'RUNNING';
+  badge.style.background = 'rgba(200,65,10,.15)';
+  badge.style.color = 'var(--accent)';
+  badge.style.borderColor = 'rgba(200,65,10,.3)';
+  out.innerHTML = '';
+  prog.style.width = '0%';
+
+  const lines = input.split('\n').filter(l => l.trim());
+
+  // ── PHASE MAP
+  await sleep(200);
+  prog.style.width = '15%';
+  addOut('out-phase', '── PHASE MAP ─────────────────────────────────────');
+  await sleep(150);
+
+  const mapResults = [];
+  let parsed = 0, skipped = 0;
+
+  for (const line of lines) {
+    const m = LOG_RE.exec(line);
+    if (m) {
+      const url = m[2], code = m[3];
+      const key = url + ':' + code;
+      mapResults.push(key);
+      addOut('out-map', `  map → ("${key}", 1)`);
+      parsed++;
+    } else {
+      addOut('out-error', `  skip → ligne malformée`);
+      skipped++;
+    }
+    await sleep(60);
+  }
+
+  addOut('out-dim', `  ${parsed} lignes parsées, ${skipped} ignorées`);
+
+  // ── PHASE SHUFFLE
+  await sleep(200);
+  prog.style.width = '50%';
+  addOut('out-phase', '\n── SHUFFLE & SORT ─────────────────────────────────');
+  await sleep(150);
+
+  const grouped = {};
+  for (const k of mapResults) grouped[k] = (grouped[k] || 0) + 1;
+  const sorted = Object.keys(grouped).sort();
+
+  for (const k of sorted) {
+    const arr = Array(grouped[k]).fill(1).join(', ');
+    addOut('out-shuffle', `  group: "${k}" → [${arr}]`);
+    await sleep(50);
+  }
+
+  // ── PHASE REDUCE
+  await sleep(200);
+  prog.style.width = '80%';
+  addOut('out-phase', '\n── PHASE REDUCE → part-r-00000 ───────────────────');
+  await sleep(150);
+
+  const finalResults = [];
+  for (const k of sorted) {
+    addOut('out-reduce', `  ${k.padEnd(28)} ${grouped[k]}`);
+    finalResults.push({ key: k, val: grouped[k] });
+    await sleep(45);
+  }
+
+  prog.style.width = '100%';
+  await sleep(200);
+  addOut('out-phase', `\n── JOB TERMINÉ — ${sorted.length} clés distinctes ──────────────`);
+
+  btn.disabled = false;
+  btn.textContent = '▶ Ré-exécuter';
+  badge.textContent = 'DONE';
+  badge.style.background = 'rgba(40,200,64,.15)';
+  badge.style.color = '#28c840';
+  badge.style.borderColor = 'rgba(40,200,64,.3)';
+
+  // ── RENDER BARS
+  renderBars(finalResults);
+  prog.style.width = '0%';
+}
+
+function renderBars(results) {
+  const container = document.getElementById('results-bars');
+  container.innerHTML = '';
+  const maxVal = Math.max(...results.map(r => r.val));
+  const colors = ['', 'accent', 'blue', 'green', '', 'accent', 'blue'];
+
+  results.forEach((r, i) => {
+    const pct = (r.val / maxVal) * 100;
+    const colorClass = colors[i % colors.length];
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    row.innerHTML = `
+      <div class="result-key">${r.key}</div>
+      <div class="result-bar-bg">
+        <div class="result-bar-fill ${colorClass}" style="width:0%" data-pct="${pct}"></div>
+      </div>
+      <div class="result-val">${r.val}</div>`;
+    container.appendChild(row);
+  });
+
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.result-bar-fill').forEach(bar => {
+      bar.style.width = bar.dataset.pct + '%';
+    });
+  });
+}
+
+function resetSim() {
+  document.getElementById('sim-out').innerHTML = '<span class="out-dim">// En attente d\'exécution...</span>';
+  document.getElementById('sim-prog').style.width = '0%';
+  document.getElementById('sim-badge').textContent = 'READY';
+  document.getElementById('sim-badge').style.background = 'rgba(40,200,64,.15)';
+  document.getElementById('sim-badge').style.color = '#28c840';
+  document.getElementById('sim-badge').style.borderColor = 'rgba(40,200,64,.3)';
+  document.getElementById('run-btn').disabled = false;
+  document.getElementById('run-btn').textContent = '▶  Exécuter';
+  document.getElementById('results-bars').innerHTML = '<p style="color:#6b6459;font-size:13px;">Lancez la simulation pour voir les résultats.</p>';
+}
+</script>
+</body>
+</html>
